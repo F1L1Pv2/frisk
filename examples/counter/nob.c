@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
         );
         // Actual compilation
         cmd_append(&cmd,
-            "-MP", "-MMD", "-O0", "-g", "-c",
+            "-MP", "-MMD", "-O1", "-g", "-c",
             "-march=rv32im",
             "-mabi=ilp32",
             "-ffreestanding", "-fno-builtin", "-static",

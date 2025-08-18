@@ -83,6 +83,7 @@ int main(int argc, char** argv) {
         EXAMPLE_COUNTER
     } chosen_disassemble_example = EXAMPLE_NONE;
     bool run = false;
+    bool gdb = false;
     File_Paths args_to_pass = {0};
 
 
@@ -90,12 +91,18 @@ int main(int argc, char** argv) {
     while(argc){
         char* arg = shift_args(&argc,&argv);
 
+        if(collecting_args){
+            da_append(&args_to_pass, arg);
+            continue;
+        }
+
         if(strcmp(arg, "run") == 0){
             run = true;
             continue;
         }
+        else if(strcmp(arg, "-gdb") == 0) gdb = true;
         
-        if(strcmp(arg, "disasm") == 0){
+        else if(strcmp(arg, "disasm") == 0){
             if(argc == 0) {
                 nob_log(NOB_ERROR, "expected example name after disasm");
                 return 1;
@@ -110,17 +117,15 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        if(strcmp(arg, "--") == 0){
+        else if(strcmp(arg, "--") == 0){
             collecting_args = true;
             continue;
         }
-
-        if(collecting_args){
-            da_append(&args_to_pass, arg);
-        }else{
+        else{
             nob_log(NOB_ERROR, "Unknown argument: %s", arg);
             return 1;
         }
+
     }
 
     // TODO: automatic checks for the compiler 
@@ -189,7 +194,7 @@ int main(int argc, char** argv) {
         );
         // Actual compilation
         cmd_append(&cmd,
-            "-MP", "-MMD", "-O1", "-g", "-c",
+            "-MP", "-MMD", "-O0", "-g", "-c",
             src,
             "-o", out,
         );
@@ -208,6 +213,9 @@ int main(int argc, char** argv) {
     }
 
     if(run){
+        if(gdb) {
+            cmd_append(&cmd, "gdb", temp_sprintf("./%s", exe), "--args");
+        }
         cmd_append(&cmd, temp_sprintf("./%s", exe));
         da_append_many(&cmd, args_to_pass.items, args_to_pass.count);
         if(!cmd_run_sync_and_reset(&cmd)) return 1;
